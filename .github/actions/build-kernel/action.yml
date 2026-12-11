@@ -1769,8 +1769,8 @@ runs:
         else:
             print("mid-struct genksyms block not found (already fixed?)")
         # 2. move sysvsem/sysvshm into task_struct tail KABI slots 2/3 (CRC + layout safe)
-        tail_old = "\tANDROID_KABI_RESERVE(2);\n\tANDROID_KABI_RESERVE(3);\n\tANDROID_KABI_RESERVE(4);\n\tANDROID_KABI_RESERVE(5);\n\tANDROID_KABI_RESERVE(6);\n\tANDROID_KABI_RESERVE(7);\n\tANDROID_KABI_RESERVE(8);"
-        tail_new = "\tANDROID_KABI_USE(2, struct sysv_sem sysvsem);\n\tANDROID_KABI_USE(3, struct sysv_shm sysvshm);\n\tANDROID_KABI_RESERVE(4);\n\tANDROID_KABI_RESERVE(5);\n\tANDROID_KABI_RESERVE(6);\n\tANDROID_KABI_RESERVE(7);\n\tANDROID_KABI_RESERVE(8);"
+        tail_old = "\tANDROID_KABI_RESERVE(2);\n\tANDROID_KABI_RESERVE(3);\n\tANDROID_KABI_RESERVE(4);"
+        tail_new = "#ifdef CONFIG_SYSVIPC\n\tANDROID_KABI_USE(2, struct sysv_sem sysvsem);\n\t_ANDROID_KABI_REPLACE(ANDROID_KABI_RESERVE(3); ANDROID_KABI_RESERVE(4), struct sysv_shm sysvshm);\n#else\n\tANDROID_KABI_RESERVE(2);\n\tANDROID_KABI_RESERVE(3);\n\tANDROID_KABI_RESERVE(4);\n#endif"
         idx = s.find("ANDROID_KABI_USE(1, void *pf_io_worker);")
         assert idx > 0, "pf_io_worker anchor missing"
         seg = s[idx:]
