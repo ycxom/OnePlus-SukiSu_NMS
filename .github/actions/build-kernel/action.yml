@@ -1245,7 +1245,7 @@ runs:
         echo "✅ SukiSU added (commit: ${KSU_COMMIT_SHA:0:8})"
         echo "::endgroup::"
 
-    - name: Add Docker configs (IPC_NS+BRIDGE_NETFILTER only; cgroup PIDS/DEVICE dropped: css_set KMI)
+    - name: Add Docker configs (IPC_NS and BRIDGE_NETFILTER only)
       shell: bash
       run: |
         set -euo pipefail
