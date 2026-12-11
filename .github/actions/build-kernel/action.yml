@@ -1755,6 +1755,41 @@ runs:
         echo "✅ Droidspaces Support applied"
         echo "::endgroup::"
 
+    - name: Fix sysvsem KABI via task_struct tail slots (android12-5.10)
+      if: ${{ env.OP_DS == 'true' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$COMMON_KERNEL_FOLDER"
+        python3 - <<'PYFIX'
+        import re
+        p = "include/linux/sched.h"
+        s = open(p, encoding="utf-8").read()
+        # 1. remove the upstream mid-struct __GENKSYMS__ insertion (breaks real layout)
+        mid = re.search(r"\n#ifndef __GENKSYMS__\n\tstruct sysv_sem\t+sysvsem;\n\tstruct sysv_shm\t+sysvshm;\n#endif\n", s)
+        if mid:
+            s = s[:mid.start()] + "\n" + s[mid.end():]
+            print("removed mid-struct genksyms block")
+        else:
+            print("mid-struct genksyms block not found (already fixed?)")
+        # 2. move sysvsem/sysvshm into task_struct tail KABI slots 2/3 (CRC + layout safe)
+        tail_old = "\tANDROID_KABI_RESERVE(2);\n\tANDROID_KABI_RESERVE(3);\n\tANDROID_KABI_RESERVE(4);\n\tANDROID_KABI_RESERVE(5);\n\tANDROID_KABI_RESERVE(6);\n\tANDROID_KABI_RESERVE(7);\n\tANDROID_KABI_RESERVE(8);"
+        tail_new = "\tANDROID_KABI_USE(2, struct sysv_sem sysvsem);\n\tANDROID_KABI_USE(3, struct sysv_shm sysvshm);\n\tANDROID_KABI_RESERVE(4);\n\tANDROID_KABI_RESERVE(5);\n\tANDROID_KABI_RESERVE(6);\n\tANDROID_KABI_RESERVE(7);\n\tANDROID_KABI_RESERVE(8);"
+        idx = s.find("ANDROID_KABI_USE(1, void *pf_io_worker);")
+        assert idx > 0, "pf_io_worker anchor missing"
+        seg = s[idx:]
+        if tail_old in seg:
+            s = s[:idx] + seg.replace(tail_old, tail_new, 1)
+            print("tail KABI slots 2/3 -> sysvsem/sysvshm")
+        elif "ANDROID_KABI_USE(2, struct sysv_sem sysvsem);" in seg:
+            print("tail already uses KABI slots")
+        else:
+            raise SystemExit("task_struct tail RESERVE(2..8) block not found")
+        open(p, "w", encoding="utf-8").write(s)
+        PYFIX
+        grep -n "ANDROID_KABI_USE(2\|ANDROID_KABI_USE(3" include/linux/sched.h || true
+        echo "✅ sysvsem KABI fix applied"
+
     - name: Add Build based configs
       shell: bash
       run: |
