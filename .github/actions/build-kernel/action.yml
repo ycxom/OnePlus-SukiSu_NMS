@@ -1245,6 +1245,27 @@ runs:
         echo "✅ SukiSU added (commit: ${KSU_COMMIT_SHA:0:8})"
         echo "::endgroup::"
 
+    - name: Add Docker namespace configs
+      shell: bash
+      run: |
+        set -euo pipefail
+        DEFCONFIG="$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
+        cat >> "$DEFCONFIG" <<EOF
+        CONFIG_SYSVIPC=y
+        CONFIG_IPC_NS=y
+        CONFIG_PID_NS=y
+        CONFIG_CGROUP_PIDS=y
+        CONFIG_CGROUP_DEVICE=y
+        CONFIG_CFS_BANDWIDTH=y
+        CONFIG_BRIDGE_NETFILTER=y
+        CONFIG_IP_VS=y
+        CONFIG_IP_VS_NFCT=y
+        CONFIG_NETFILTER_XT_MATCH_IPVS=y
+        CONFIG_POSIX_MQUEUE=y
+        CONFIG_PROC_EVENTS=y
+        EOF
+        echo "OK Docker namespace configs added"
+
     - name: Apply NoMount (hookless) Patch
       if: ${{ env.OP_NMS == 'true' }}
       shell: bash
