@@ -1245,14 +1245,13 @@ runs:
         echo "✅ SukiSU added (commit: ${KSU_COMMIT_SHA:0:8})"
         echo "::endgroup::"
 
-    - name: Add Docker configs (IPC_NS and BRIDGE_NETFILTER only)
+    - name: Add Docker config (IPC_NS only)
       shell: bash
       run: |
         set -euo pipefail
         DEFCONFIG="$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
         cat >> "$DEFCONFIG" <<EOF
         CONFIG_IPC_NS=y
-        CONFIG_BRIDGE_NETFILTER=y
         EOF
         echo "OK Docker namespace configs added"
 
