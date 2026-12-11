@@ -1245,18 +1245,14 @@ runs:
         echo "✅ SukiSU added (commit: ${KSU_COMMIT_SHA:0:8})"
         echo "::endgroup::"
 
-    - name: Add Docker configs (IPC_NS/cgroups/netfilter; SYSVIPC+PID_NS+MQUEUE via Droidspaces)
+    - name: Add Docker configs (IPC_NS+BRIDGE_NETFILTER only; cgroup PIDS/DEVICE dropped: css_set KMI)
       shell: bash
       run: |
         set -euo pipefail
         DEFCONFIG="$COMMON_KERNEL_FOLDER/arch/arm64/configs/gki_defconfig"
         cat >> "$DEFCONFIG" <<EOF
         CONFIG_IPC_NS=y
-        CONFIG_CGROUP_PIDS=y
-        CONFIG_CGROUP_DEVICE=y
         CONFIG_BRIDGE_NETFILTER=y
-        CONFIG_NETFILTER_XT_MATCH_IPVS=y
-        CONFIG_PROC_EVENTS=y
         EOF
         echo "OK Docker namespace configs added"
 
